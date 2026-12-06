@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>룰렛 택틱스 — 중간발표</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <style>
+    /* ===== Reset ===== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* ===== Theme: minimal-dark ===== */
+    :root {
+      --bg: #0a0a0a;
+      --text: #f0f0f0;
+      --text-secondary: #888;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --surface: #1a1a1a;
+      --border: #2a2a2a;
+      --hint-color: #666;
+      --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+    }
+
+    /* ===== Progress Bar ===== */
+    .progress {
+      position: fixed; top: 0; left: 0; height: 3px;
+      background: var(--accent, #0066cc);
+      z-index: 100; transition: width 0.3s ease;
+    }
+
+    /* ===== Slide Counter ===== */
+    .counter {
+      position: fixed; bottom: 20px; right: 30px;
+      font-size: 12px; color: rgba(255,255,255,0.5);
+      font-family: monospace; z-index: 100;
+    }
+
+    /* ===== Split layout slide ===== */
+    .slide {
+      position: absolute; inset: 0;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+      text-align: left;
+      padding: 56px 72px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .slide.full { grid-template-columns: 1fr; align-content: center; }
+    .slide.active { opacity: 1; pointer-events: auto; z-index: 2; }
+
+    /* Stagger animation for child elements */
+    .slide.active .a { opacity: 0; animation: fadeInUp 0.4s ease forwards; }
+    .a:nth-child(1) { animation-delay: 0.05s; }
+    .a:nth-child(2) { animation-delay: 0.1s; }
+    .a:nth-child(3) { animation-delay: 0.15s; }
+    .a:nth-child(4) { animation-delay: 0.2s; }
+    .a:nth-child(5) { animation-delay: 0.25s; }
+    .a:nth-child(6) { animation-delay: 0.3s; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== Typography ===== */
+    h1 { font-size: 3.6rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 16px; }
+    h2 { font-size: 2.1rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; margin-bottom: 20px; }
+    p { font-size: 1.1rem; line-height: 1.7; color: var(--text-secondary); }
+    .hi { color: var(--accent); }
+    .tag {
+      display: inline-block; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em;
+      color: var(--accent); border: 1px solid var(--accent);
+      padding: 4px 14px; border-radius: 100px; margin-bottom: 18px;
+      align-self: flex-start;
+    }
+    .subtitle { font-size: 1.3rem; color: var(--text-secondary); margin-bottom: 28px; line-height: 1.6; }
+    .meta { font-size: 1rem; color: var(--hint-color); }
+
+    .col-text { display: flex; flex-direction: column; justify-content: center; }
+    .col-visual { display: flex; align-items: center; justify-content: center; }
+
+    /* 세로형 게임 화면 */
+    .phone {
+      height: 560px; width: auto; aspect-ratio: 9 / 16;
+      border-radius: 18px; border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6); object-fit: cover;
+    }
+
+    /* 마일스톤 표 */
+    .milestones { width: 100%; border-collapse: collapse; font-size: 1rem; }
+    .milestones th { text-align: left; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); padding: 0 12px 10px; border-bottom: 1px solid var(--border); }
+    .milestones td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+    .milestones .when { color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.9rem; }
+    .state { font-weight: 600; }
+    .state.done { color: var(--accent); }
+    .state.todo { color: var(--hint-color); }
+    .memo { margin-top: 22px; padding: 16px 20px; background: var(--surface); border-left: 3px solid var(--accent); border-radius: 6px; }
+    .memo p { font-size: 1rem; color: var(--text); line-height: 1.6; }
+
+    /* 화면 3장 */
+    .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; justify-items: center; }
+    .shot { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .shot .phone { height: 440px; }
+    .shot h3 { font-size: 1.15rem; font-weight: 700; }
+    .shot p { font-size: 0.95rem; text-align: center; line-height: 1.5; }
+
+    /* 문제와 해결 */
+    .issues { width: 100%; border-collapse: collapse; }
+    .issues th { text-align: left; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); padding: 0 16px 10px; border-bottom: 1px solid var(--border); }
+    .issues td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 1.05rem; line-height: 1.5; vertical-align: top; }
+    .issues td:first-child { width: 26%; font-weight: 700; color: var(--text); }
+    .issues td:last-child { color: var(--text-secondary); }
+
+    /* 남은 계획 */
+    .steps { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+    .steps li { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .steps .when { font-family: var(--font-mono); font-size: 0.9rem; color: var(--accent); padding-top: 3px; }
+    .steps .what { font-size: 1.05rem; color: var(--text); line-height: 1.5; }
+    .steps .what span { color: var(--text-secondary); }
+    .stat-card { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); border-radius: 14px; padding: 36px 32px; text-align: center; width: 100%; }
+    .stat-label { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 10px; }
+    .stat-num { font-size: 3.4rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+    .stat-sub { font-size: 1rem; color: var(--text-secondary); margin-top: 10px; }
+    .closing { margin-top: 26px; font-size: 1.15rem; color: var(--text); font-weight: 600; line-height: 1.6; }
+
+    /* PDF Export (Print CSS) */
+    @media print {
+      .progress, .counter, .controls, nav, button,
+      [class*="hint"], [class*="btn"] { display: none !important; }
+      .slide {
+        page-break-after: always;
+        position: relative !important;
+        opacity: 1 !important;
+        display: grid !important;
+        width: 100vw; height: 100vh;
+      }
+      @page { size: landscape; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="counter" id="counter"></div>
+
+  <!-- 1. 표지 -->
+  <div class="slide active" data-notes="안녕하세요, 룰렛 택틱스 중간발표를 맡은 김현민입니다. 룰렛으로 유닛을 뽑고, 보드에 배치하면 알아서 싸우는 세로형 오토배틀러를 만들고 있습니다. 배경은 1920~50년대 느와르 도시이고, 그래서 궁수나 마법사 대신 히트맨, 보디가드 같은 해결사들이 나옵니다. 오늘은 진행 상황, 겪은 문제와 해결 방법, 남은 계획 순서로 말씀드리겠습니다. [약 30초]">
+    <div class="col-text">
+      <span class="a tag">모바일게임프로그래밍 · 중간발표</span>
+      <h1 class="a">룰렛 택틱스</h1>
+      <p class="a subtitle">룰렛으로 해결사를 모아<br>느와르 도시를 지키는 세로형 오토배틀러</p>
+      <p class="a meta">김현민 · 2026. 11. 14</p>
+    </div>
+    <div class="col-visual a">
+      <img class="phone" src="img/title.png" alt="타이틀 화면: 비 내리는 부두에 해결사 다섯 명과 슬롯머신">
+    </div>
+  </div>
+
+  <!-- 2. 진행 상황 -->
+  <div class="slide" data-notes="계획서 일정과 비교한 표입니다. 원래 이번 주는 v0.3 알파를 만드는 주인데, 지금 v0.5 베타 기능까지 들어가 있습니다. AI 코딩 도구로 초안을 쓰고, 에뮬레이터에서 직접 돌려 보면서 반영한 덕분입니다. 계획서에도 그렇게 하겠다고 적어 두었습니다. 다만 아직 안 된 것도 분명합니다. 실제 폰에서는 아직 못 돌려 봤고, 밸런스도 시뮬레이션으로만 맞춘 상태입니다. 그래서 남은 기간은 기능을 더 넣기보다 검증하고 이해하는 데 쓰려고 합니다. [약 1분]">
+    <div class="col-text">
+      <span class="a tag">진행 상황</span>
+      <h2 class="a">계획 대비 진행 상황</h2>
+      <table class="a milestones">
+        <tr><th>마일스톤</th><th>계획</th><th>상태</th></tr>
+        <tr><td>v0.1 화면 뼈대</td><td class="when">10/26–11/1</td><td class="state done">구현</td></tr>
+        <tr><td>v0.2 룰렛</td><td class="when">11/2–11/8</td><td class="state done">구현</td></tr>
+        <tr><td>v0.3 알파 (한 판 플레이)</td><td class="when">11/9–11/15</td><td class="state done">구현</td></tr>
+        <tr><td>v0.4 에셋 적용</td><td class="when">11/16–11/22</td><td class="state done">구현</td></tr>
+        <tr><td>v0.5 베타 (기능 완성)</td><td class="when">11/23–11/29</td><td class="state done">구현, 밸런스는 시뮬레이션만</td></tr>
+        <tr><td>v0.9 최종 후보</td><td class="when">11/30–12/6</td><td class="state todo">남음</td></tr>
+        <tr><td>v1.0 최종</td><td class="when">12/7–12/13</td><td class="state todo">남음</td></tr>
+      </table>
+      <div class="a memo">
+        <p>AI 도구로 초안을 쓰고, 직접 실행해 보며 반영</p>
+        <p>남은 기간은 실기기 테스트, 밸런스, 코드 이해에 사용</p>
+      </div>
+    </div>
+    <div class="col-visual a">
+      <img class="phone" src="img/prepare.png" alt="준비 단계 화면: 위쪽 배치 격자와 아래쪽 대기열, 슬롯머신">
+    </div>
+  </div>
+
+  <!-- 3. 지금 화면 -->
+  <div class="slide full" data-notes="에뮬레이터에서 찍은 실제 화면입니다. 왼쪽이 준비 단계입니다. 아래 룰렛을 돌려서 해결사를 얻고, 위쪽 땅 위에 있는 5×4 칸에 끌어다 놓습니다. 가운데는 전투입니다. 가로로 맞붙고, 카메라가 싸우는 쪽을 따라갑니다. 적이 은신처까지 오면 체력이 깎이고, 0이 되면 집니다. 오른쪽은 유닛을 누르면 나오는 승급 지도입니다. 같은 영웅 세 명을 모으면 한 단계 오르고, 레벨마다 특성이 하나씩 붙습니다. [약 1분]">
+    <div>
+      <span class="a tag">진행 상황</span>
+      <h2 class="a">지금 화면</h2>
+      <div class="a shots">
+        <div class="shot">
+          <img class="phone" src="img/prepare.png" alt="준비 단계 화면">
+          <h3>준비</h3>
+          <p>룰렛으로 해결사를 얻고 5×4 칸에 배치</p>
+        </div>
+        <div class="shot">
+          <img class="phone" src="img/battle.png" alt="전투 화면: 보디가드와 깡패가 맞붙음">
+          <h3>전투</h3>
+          <p>가로로 맞붙는 자동 전투, 카메라가 전선을 따라감</p>
+        </div>
+        <div class="shot">
+          <img class="phone" src="img/promotion.png" alt="승급 지도: 연금술사의 레벨별 이름과 특성">
+          <h3>승급 지도</h3>
+          <p>같은 영웅 셋을 모으면 승급, 레벨마다 특성 추가</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 문제와 해결 -->
+  <div class="slide full" data-notes="만들면서 막혔던 부분입니다. 먼저 장면 전환입니다. 수업 베이스의 SceneManager가 렌더러 안에 숨어 있어서 게임 쪽에서 장면을 바꿀 수가 없었습니다. foundation은 건드리지 않기로 했기 때문에, 게임 패키지에 전환만 맡는 Scene을 따로 만들었습니다. 두 번째로, 베이스에는 글자를 그리는 기능이 없습니다. 숫자는 제공된 숫자 이미지를 쓰고, 한글 문구는 미리 이미지로 만들어 넣었습니다. 세 번째, 입력은 지금 누르고 있는지만 알려 주기 때문에, 직전 프레임과 비교해서 탭인지 드래그인지 직접 가려냈습니다. 네 번째, 그림을 직접 그리기 어려워서 스크립트로 픽셀아트와 효과음을 한꺼번에 만들었습니다. 다섯 번째, 난이도입니다. 단순한 봇에게 40판을 시켜 봤더니 전부 이겼습니다. 적 처치 보상을 줄이고 적이 강해지는 속도를 올려서, 지금은 봇 승률이 절반쯤입니다. 마지막으로, AI가 쓴 초안이 수업에서 배운 수준보다 복잡해서 제가 설명할 수 있는 수준으로 다시 정리했습니다. [약 1분 30초]">
+    <div>
+      <span class="a tag">문제와 해결</span>
+      <h2 class="a">막혔던 부분과 해결 방법</h2>
+      <table class="a issues">
+        <tr><th>문제</th><th>해결</th></tr>
+        <tr><td>장면 전환이 안 됨</td><td>베이스의 SceneManager에 접근할 수 없어서, 전환만 맡는 Scene을 따로 둠</td></tr>
+        <tr><td>글자를 쓸 수 없음</td><td>숫자는 제공된 숫자 이미지, 한글 문구는 미리 이미지로 만들어 사용</td></tr>
+        <tr><td>탭과 드래그 구분</td><td>입력이 ‘누르는 중’인지만 알려 줘서, 직전 프레임과 비교해 판정</td></tr>
+        <tr><td>그림과 소리가 없음</td><td>생성 스크립트로 화풍을 맞춘 픽셀아트와 효과음을 한 번에 제작</td></tr>
+        <tr><td>게임이 너무 쉬움</td><td>봇 40판이 전부 승리, 처치 보상과 적 성장을 조정해 승률 절반 수준으로</td></tr>
+        <tr><td>코드가 복잡함</td><td>AI 초안이 수업 수준을 넘어서, 샘플 코드 수준으로 다시 정리</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. 남은 계획 -->
+  <div class="slide" data-notes="남은 계획입니다. 다음 주에는 실제 폰에 올려서 조작감과 화면 비율, 소리를 확인합니다. 그다음 주에는 제가 직접 플레이하면서 난이도를 맞추고 한 판 시간을 잽니다. 지금 계산으로는 한 판이 13분 정도라 목표인 20분보다 짧아서, 준비 시간이나 라운드 구성을 손볼 생각입니다. 12월 첫 주에는 버그를 잡고 코드를 영역별로 설명할 수 있게 정리하고, 마지막 주에 최종 빌드와 시연 영상을 만듭니다. 기능은 더 늘리지 않고, 제가 전부 설명할 수 있는 상태로 마무리하는 게 목표입니다. 이상입니다, 감사합니다. [약 1분]">
+    <div class="col-text">
+      <span class="a tag">남은 계획</span>
+      <h2 class="a">남은 4주 계획</h2>
+      <ul class="a steps">
+        <li><p class="when">11/15–11/22</p><p class="what">실기기 테스트 <span>조작감, 화면 비율, 소리</span></p></li>
+        <li><p class="when">11/23–11/29</p><p class="what">밸런스 조정 <span>직접 플레이, 한 판 시간 측정</span></p></li>
+        <li><p class="when">11/30–12/6</p><p class="what">버그 수정 <span>코드를 영역별로 설명할 수 있게 정리</span></p></li>
+        <li><p class="when">12/7–12/13</p><p class="what">v1.0 마무리 <span>최종 빌드, 시연 영상</span></p></li>
+      </ul>
+      <p class="a closing">기능은 더 늘리지 않고, 직접 설명할 수 있는 상태로 마무리</p>
+    </div>
+    <div class="col-visual a">
+      <div class="stat-card">
+        <p class="stat-label">한 판 플레이 시간 (계산)</p>
+        <p class="stat-num">약 13분</p>
+        <p class="stat-sub">목표 20분, 준비 시간과 라운드 구성으로 조정 예정</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Slide navigation
+    const slides = [...document.querySelectorAll('.slide')];
+    let current = 0;
+
+    function goTo(index) {
+      if (index < 0 || index >= slides.length) return;
+      slides[current].classList.remove('active');
+      slides[index].classList.add('active');
+      current = index;
+      updateProgress();
+      updateCounter();
+      updateNotes();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1); }
+      if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      if (e.key.toLowerCase() === 's') toggleNotes();
+    });
+
+    // Touch/swipe
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+    document.addEventListener('touchend', (e) => {
+      const diff = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) diff > 0 ? goTo(current + 1) : goTo(current - 1);
+    });
+
+    function updateProgress() {
+      document.getElementById('progress').style.width =
+        (current / (slides.length - 1) * 100) + '%';
+    }
+
+    function updateCounter() {
+      document.getElementById('counter').textContent =
+        (current + 1) + ' / ' + slides.length;
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    let notesWindow = null;
+
+    function toggleNotes() {
+      if (notesWindow && !notesWindow.closed) {
+        notesWindow.close();
+        notesWindow = null;
+        return;
+      }
+      notesWindow = window.open('', 'SpeakerNotes', 'width=520,height=420,top=80,left=80');
+      notesWindow.document.write(`<!DOCTYPE html>
+<html><head><style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+         background: #1a1a1a; color: #e0e0e0; padding: 24px; }
+  .slide-num { font-size: 12px; color: #888; margin-bottom: 12px; font-family: monospace; }
+  .label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+           color: #666; margin-bottom: 8px; }
+  .notes { font-size: 16px; line-height: 1.8; color: #ccc; }
+</style></head><body>
+  <div class="slide-num" id="sn"></div>
+  <div class="label">Speaker Notes</div>
+  <div class="notes" id="nt"></div>
+</body></html>`);
+      notesWindow.document.close();
+      updateNotes();
+    }
+
+    function updateNotes() {
+      if (!notesWindow || notesWindow.closed) return;
+      try {
+        const note = slides[current].dataset.notes || '(No notes)';
+        notesWindow.document.getElementById('nt').textContent = note;
+        notesWindow.document.getElementById('sn').textContent =
+          'Slide ' + (current + 1) + ' / ' + slides.length;
+      } catch(e) {}
+    }
+
+    updateProgress();
+    updateCounter();
+  </script>
+</body>
+</html>
